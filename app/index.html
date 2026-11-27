@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Revelado</title>
+<meta name="description" content="Editor de fotos con estilos tipo Lightroom, sin IA, que funciona en el teléfono.">
+<meta name="theme-color" content="#12100e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Revelado">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>Revelado</h1>
+  <button id="btnImport" class="ghost small">Importar estilo</button>
+</header>
+
+<main>
+  <div id="stage" class="stage">
+    <canvas id="view" hidden></canvas>
+    <label id="empty" class="empty">
+      <span class="plus">+</span>
+      <span>Cargar fotos</span>
+      <small>Se editan en tu teléfono. No se suben a ningún lado.</small>
+      <input id="fileInput0" type="file" accept="image/*" multiple hidden>
+    </label>
+    <div id="badge" class="badge" hidden>Original</div>
+    <div id="busy" class="busy" hidden>Cargando…</div>
+  </div>
+  <p id="hint" class="hint" hidden>Mantené apretada la foto para ver el original</p>
+
+  <div class="strip" id="strip">
+    <label class="add" title="Agregar fotos">+<input id="fileInput" type="file" accept="image/*" multiple hidden></label>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <section class="panel">
+    <div id="mainSliders"></div>
+    <details id="fine">
+      <summary>Ajustes del estilo <span id="dirty" class="dirty" hidden>· modificado</span></summary>
+      <div id="fineSliders"></div>
+      <div class="row wrap">
+        <button id="btnSaveAs" class="primary small">Guardar como estilo nuevo</button>
+        <button id="btnJson" class="ghost small">Ver JSON</button>
+        <button id="btnReset" class="ghost small">Deshacer cambios</button>
+        <button id="btnDelete" class="ghost small danger" hidden>Eliminar estilo</button>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="bar">
+  <select id="exportSize" aria-label="Tamaño de exportación">
+    <option value="1080">1080 px</option>
+    <option value="1440" selected>1440 px</option>
+    <option value="max">Máxima</option>
+  </select>
+  <button id="btnExportOne" class="ghost">Esta</button>
+  <button id="btnExportAll" class="primary">Exportar todas</button>
+</footer>
+
+<dialog id="dlgImport">
+  <form method="dialog" class="dlg">
+    <h2>Importar estilo</h2>
+    <p class="muted">Pegá el JSON con los ajustes (o el contenido de un preset <code>.xmp</code> de Lightroom). Se guarda como un estilo nuevo.</p>
+    <button type="button" id="btnPrompt" class="ghost small">Copiar el pedido para ChatGPT</button>
+    <textarea id="importText" rows="9" placeholder='{ "nombre": "Mi estilo", "luz": { "contraste": 10, ... } }' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="row">
+      <input id="importName" type="text" placeholder="Nombre del estilo (opcional)">
+      <label class="ghost small filebtn">Abrir archivo<input id="importFile" type="file" accept=".json,.xmp,.txt,application/json,text/plain" hidden></label>
+    </div>
+    <p id="importMsg" class="msg"></p>
+    <div class="row end">
+      <button value="cancel" class="ghost">Cancelar</button>
+      <button type="button" id="btnImportApply" class="primary">Guardar y aplicar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgJson">
+  <form method="dialog" class="dlg">
+    <h2 id="jsonTitle">JSON del estilo</h2>
+    <textarea id="jsonText" rows="14" readonly spellcheck="false"></textarea>
+    <div class="row end">
+      <button type="button" id="btnCopyJson" class="ghost">Copiar</button>
+      <button value="ok" class="primary">Cerrar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgExport">
+  <form method="dialog" class="dlg">
+    <h2>Exportar</h2>
+    <p id="exportMsg" class="muted"></p>
+    <progress id="exportProg" max="1" value="0"></progress>
+    <div class="row end">
+      <button value="cancel" class="ghost">Cerrar</button>
+      <button type="button" id="btnDownload" class="ghost" hidden>Descargar</button>
+      <button type="button" id="btnShare" class="primary" hidden>Guardar en Fotos</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
