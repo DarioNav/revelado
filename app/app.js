@@ -1,4 +1,5 @@
 import { Engine, buildUniforms } from './engine.js';
+import { learnStyle } from './learn.js';
 import {
   BUILTIN, HSL_COLORS, HSL_LABELS, HSL_SWATCH, ZONES, ZONE_LABELS,
   clonePreset, parsePresetText, CHATGPT_PROMPT,
@@ -322,8 +323,15 @@ function buildFineSliders() {
   field('efectos', 'textura', 'Textura');
   field('efectos', 'claridad', 'Claridad');
   field('efectos', 'neblina', 'Borrar neblina');
+  field('efectos', 'nitidez', 'Nitidez', 0, 150, 1, { unsigned: true });
   field('efectos', 'vineta', 'Viñeta');
   field('efectos', 'grano', 'Grano', 0, 100, 1, { unsigned: true });
+
+  title(box, 'Curva de tonos');
+  field('curva', 'sombras', 'Sombras');
+  field('curva', 'oscuros', 'Oscuros');
+  field('curva', 'claros', 'Claros');
+  field('curva', 'iluminaciones', 'Iluminaciones');
 
   // Mezclador HSL
   title(box, 'Mezclador de colores (HSL)');
@@ -384,6 +392,54 @@ const importMsg = (text, cls = '') => { const m = $('importMsg'); m.textContent 
 $('btnImport').onclick = () => {
   importMsg('');
   $('dlgImport').showModal();
+};
+
+// Pestañas del diálogo
+const showTab = learn => {
+  $('tabLearn').classList.toggle('on', learn); $('tabJson').classList.toggle('on', !learn);
+  $('paneLearn').hidden = !learn; $('paneJson').hidden = learn;
+};
+$('tabLearn').onclick = () => showTab(true);
+$('tabJson').onclick = () => showTab(false);
+
+// Copiar estilo de un par original / editada
+const learnFiles = { orig: null, edit: null };
+const learnMsg = (text, cls = '') => { const m = $('learnMsg'); m.textContent = text; m.className = 'msg ' + cls; };
+for (const [key, inputId, boxId] of [['orig', 'learnOrig', 'pickOrig'], ['edit', 'learnEdit', 'pickEdit']]) {
+  $(inputId).addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    learnFiles[key] = f;
+    const box = $(boxId), im = box.querySelector('img');
+    if (im.src) URL.revokeObjectURL(im.src);
+    im.src = URL.createObjectURL(f); im.hidden = false; box.classList.add('has');
+    $('btnLearn').disabled = !(learnFiles.orig && learnFiles.edit);
+    learnMsg('');
+  });
+}
+$('btnLearn').onclick = async () => {
+  const btn = $('btnLearn'), prog = $('learnProg');
+  btn.disabled = true; prog.hidden = false; prog.value = 0;
+  try {
+    const [o, e] = await Promise.all([loadImage(learnFiles.orig), loadImage(learnFiles.edit)]);
+    const r = await learnStyle(o, e, (f, text) => { prog.value = f; learnMsg(text); });
+    if (r.alignQuality < 0.35) {
+      learnMsg('No pude alinear las dos fotos: ¿son la misma toma? Probá con el par correcto.', 'err');
+      return;
+    }
+    const name = $('learnName').value.trim() || 'Copiado ' + new Date().toLocaleDateString('es-AR');
+    r.preset.nombre = name;
+    addCustom(r.preset);
+    const pct = Math.round((1 - r.after / r.before) * 100);
+    $('dlgImport').close();
+    toast(`"${name}" listo: diferencia reducida ${pct}%`);
+  } catch (err) {
+    learnMsg('Error: ' + err.message, 'err');
+  } finally {
+    btn.disabled = !(learnFiles.orig && learnFiles.edit);
+    prog.hidden = true;
+  }
 };
 $('btnPrompt').onclick = () => copy(CHATGPT_PROMPT, 'Pedido copiado: pegalo en ChatGPT junto con la imagen');
 $('importFile').addEventListener('change', async e => {

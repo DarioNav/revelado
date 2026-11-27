@@ -1,6 +1,6 @@
 // Funciona sin conexión: guarda la app en caché y la actualiza en segundo plano.
-const CACHE = 'revelado-v2';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'engine.js', 'presets.js', 'manifest.webmanifest',
+const CACHE = 'revelado-v3';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'engine.js', 'presets.js', 'learn.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

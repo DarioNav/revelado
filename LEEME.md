@@ -28,15 +28,21 @@ Otra opción es GitHub Pages: se sube la carpeta `app` a un repositorio y se act
 - **Ajustes del estilo**: todos los controles del preset (Luz, Color, Efectos, HSL y Gradación). Podés guardar el resultado como estilo nuevo.
 - **Exportar** → **Guardar en Fotos**: JPG listo para Instagram (1080 o 1440 px de lado corto, o máxima calidad).
 
-## Traer un estilo desde ChatGPT
+## Copiar el estilo de una foto editada por ChatGPT (recomendado)
 
-1. En la app tocá **Importar estilo** y después **Copiar el pedido para ChatGPT**.
-2. En ChatGPT pegá ese pedido junto con la imagen que te gusta (y si podés, también la original).
-3. Copiá el JSON que te devuelve, pegalo en la app y tocá **Guardar y aplicar**.
+1. Editá **una** foto en ChatGPT.
+2. En la app tocá **Importar estilo** → **Copiar de una foto editada**.
+3. Elegí la **original** y la **editada**, ponele un nombre y tocá **Calcular estilo** (tarda unos segundos).
+4. La app alinea las dos fotos, mide cómo cambió cada color y guarda los ajustes como estilo. Después lo aplicás a todas las fotos de esa misma sesión.
 
-El importador acepta claves en español o inglés, tablas con el formato `{"ajuste": "Contraste", "valor": 12}` y presets `.xmp` exportados desde Lightroom.
+Por qué así y no con los números que da ChatGPT: los valores que escribe ChatGPT ("Contraste +12, Sombras +20...") **no coinciden con la imagen que genera**. Medido sobre la foto del evento, aplicar sus números dejaba la diferencia casi igual que sin editar (12,7 contra 13,3 de error de color), mientras que copiando de la foto la diferencia baja a alrededor de 6, que es cerca del máximo posible (4,75) con una edición de color.
+
+## Pegar un JSON o un preset de Lightroom
+
+En **Importar estilo** → **Pegar JSON**. Acepta claves en español o inglés, tablas `{"ajuste": "Contraste", "valor": 12}` y presets `.xmp` de Lightroom.
 
 ## Limitaciones
 
-- Reproduce el **color y el tono**, no los cambios que inventa la IA (fondo desenfocado, luz nueva, retoque de piel).
+- Reproduce el **color y el tono**. No reproduce lo que la IA *inventa*: fondo desenfocado, objetos borrados, cambios de luz por zonas o retoque de piel.
+- ChatGPT edita cada foto distinto. Un estilo copiado de una foto funciona mejor en fotos con luz parecida (misma sesión o mismo lugar).
 - Los estilos guardados quedan en ese teléfono. Para pasarlos a otro, usá **Ver JSON** → Copiar e importalo allá.

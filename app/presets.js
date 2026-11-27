@@ -13,7 +13,8 @@ export function emptyPreset(nombre = 'Sin título') {
     nombre,
     luz: { exposicion: 0, contraste: 0, iluminaciones: 0, sombras: 0, blancos: 0, negros: 0 },
     color: { temperatura: 0, matiz: 0, intensidad: 0, saturacion: 0 },
-    efectos: { textura: 0, claridad: 0, neblina: 0, vineta: 0, grano: 0 },
+    efectos: { textura: 0, claridad: 0, neblina: 0, nitidez: 0, vineta: 0, grano: 0 },
+    curva: { sombras: 0, oscuros: 0, claros: 0, iluminaciones: 0 },
     hsl: Object.fromEntries(HSL_COLORS.map(c => [c, { tono: 0, saturacion: 0, luminancia: 0 }])),
     gradacion: { sombras: zone(), medios: zone(), iluminaciones: zone(), global: zone(), equilibrio: 0, fusion: 50 },
   };
@@ -22,7 +23,7 @@ export function emptyPreset(nombre = 'Sin título') {
 export function clonePreset(p) {
   // Completa con ceros cualquier campo faltante.
   const base = emptyPreset(p.nombre);
-  for (const sec of ['luz', 'color', 'efectos']) Object.assign(base[sec], p[sec] || {});
+  for (const sec of ['luz', 'color', 'efectos', 'curva']) Object.assign(base[sec], p[sec] || {});
   for (const c of HSL_COLORS) Object.assign(base.hsl[c], (p.hsl || {})[c] || {});
   const g = p.gradacion || {};
   for (const z of ZONES) Object.assign(base.gradacion[z], g[z] || {});
@@ -55,6 +56,24 @@ export const BUILTIN = [
       Object.assign(p.gradacion.sombras, { tono: 35, saturacion: 5 });
       Object.assign(p.gradacion.medios, { tono: 38, saturacion: 6 });
       Object.assign(p.gradacion.iluminaciones, { tono: 45, saturacion: 8 });
+    }),
+  },
+  {
+    // Calibrado midiendo la foto real que devolvió ChatGPT (evento nocturno), no sus números escritos.
+    id: 'warm-noche',
+    builtin: true,
+    preset: build('Warm Editorial · Noche', p => {
+      Object.assign(p.luz, { exposicion: -0.69, contraste: 21, iluminaciones: 8, sombras: 0, blancos: 9, negros: 3 });
+      Object.assign(p.color, { temperatura: 52, matiz: -12, intensidad: -56, saturacion: -9 });
+      Object.assign(p.efectos, { neblina: -7, nitidez: 20, vineta: -25 });
+      Object.assign(p.curva, { sombras: 1, oscuros: 26, claros: 13, iluminaciones: 6 });
+      const hsl = {
+        rojo: [35, 44, 18], naranja: [-22, 0, 9], amarillo: [-20, -6, -42], verde: [0, 0, 0],
+        aguamarina: [0, 0, 6], azul: [-2, -19, -34], purpura: [4, -29, -8], magenta: [8, -8, -1],
+      };
+      for (const [c, [h, s, l]] of Object.entries(hsl)) Object.assign(p.hsl[c], { tono: h, saturacion: s, luminancia: l });
+      Object.assign(p.gradacion.medios, { tono: 1, saturacion: 8 });
+      p.gradacion.equilibrio = -8;
     }),
   },
   {
@@ -108,6 +127,7 @@ const BASIC = aliases({
   'efectos.textura': ['textura', 'texture'],
   'efectos.claridad': ['claridad', 'clarity', 'clarity2012'],
   'efectos.neblina': ['borrarneblina', 'neblina', 'dehaze', 'eliminarneblina', 'quitarneblina'],
+  'efectos.nitidez': ['nitidez', 'enfoque', 'sharpening', 'sharpness', 'sharpen', 'sharpness2012'],
   'efectos.vineta': ['vineta', 'vinetas', 'vignette', 'vignetteamount', 'postcropvignetteamount'],
   'efectos.grano': ['grano', 'grain', 'grainamount'],
 });
@@ -139,6 +159,11 @@ const ZONE_ALIAS = aliases({
 const GRADE_CTX = new Set(['gradacion', 'gradaciondecolor', 'gradaciondelcolor', 'colorgrading', 'grading', 'colorgrade',
   'splittoning', 'virado', 'viradoparcial', 'etalonaje']);
 const GRADE_GLOBAL = aliases({ equilibrio: ['equilibrio', 'balance'], fusion: ['fusion', 'blending', 'mezcla'] });
+const CURVE_CTX = new Set(['curva', 'curvadetonos', 'curvadetono', 'curvas', 'tonecurve', 'curve', 'parametriccurve', 'curvaparametrica']);
+const CURVE_ZONE = aliases({
+  sombras: ['sombras', 'shadows'], oscuros: ['oscuros', 'darks', 'tonososcuros'],
+  claros: ['claros', 'lights', 'tonosclaros'], iluminaciones: ['iluminaciones', 'luces', 'highlights'],
+});
 const GENERIC = new Set(['valor', 'value', 'val', 'cantidad', 'amount', 'ajustes', 'settings', 'preset', 'valores']);
 const LABEL_KEYS = new Set(['color', 'canal', 'name', 'nombre', 'zona', 'zone', 'channel', 'ajuste', 'parametro', 'setting']);
 
@@ -164,7 +189,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 function setPath(p, path, v) {
   const [sec, key] = path.split('.');
-  const lim = key === 'exposicion' ? [-5, 5] : key === 'grano' ? [0, 100] : [-100, 100];
+  const lim = key === 'exposicion' ? [-5, 5] : key === 'grano' ? [0, 100] : key === 'nitidez' ? [0, 150] : [-100, 100];
   p[sec][key] = clamp(v, ...lim);
 }
 function setGrade(p, zone, prop, v) {
@@ -189,6 +214,11 @@ function resolve(p, rawPath, value) {
   if (leaf === 'colorgradeblending') { p.gradacion.fusion = clamp(v, 0, 100); return true; }
   if (leaf === 'colorgradebalance' || leaf === 'splittoningbalance') { p.gradacion.equilibrio = clamp(v, -100, 100); return true; }
   if (leaf === 'temperature' && Math.abs(v) > 200) return false; // Kelvin absolutos (RAW): no aplica a JPEG
+  m = leaf.match(/^parametric(shadows|darks|lights|highlights)$/);
+  if (m) { p.curva[CURVE_ZONE[m[1]]] = clamp(v, -100, 100); return true; }
+
+  // Curva de tonos paramétrica
+  if (T.some(t => CURVE_CTX.has(t)) && CURVE_ZONE[leaf]) { p.curva[CURVE_ZONE[leaf]] = clamp(v, -100, 100); return true; }
 
   // 2) Mezclador HSL: hay un color en la ruta.
   const colorTok = T.find(t => COLORS[t]);
@@ -279,7 +309,8 @@ Respondé SOLO con un bloque JSON con esta estructura exacta, sin texto adiciona
   "nombre": "Nombre del estilo",
   "luz": { "exposicion": 0, "contraste": 0, "iluminaciones": 0, "sombras": 0, "blancos": 0, "negros": 0 },
   "color": { "temperatura": 0, "matiz": 0, "intensidad": 0, "saturacion": 0 },
-  "efectos": { "textura": 0, "claridad": 0, "neblina": 0, "vineta": 0, "grano": 0 },
+  "efectos": { "textura": 0, "claridad": 0, "neblina": 0, "nitidez": 0, "vineta": 0, "grano": 0 },
+  "curva": { "sombras": 0, "oscuros": 0, "claros": 0, "iluminaciones": 0 },
   "hsl": {
     "rojo": { "tono": 0, "saturacion": 0, "luminancia": 0 },
     "naranja": { "tono": 0, "saturacion": 0, "luminancia": 0 },
@@ -301,7 +332,9 @@ Respondé SOLO con un bloque JSON con esta estructura exacta, sin texto adiciona
 }
 
 Reglas:
-- Escala de Lightroom: -100 a 100, salvo exposición (-2 a 2, en pasos), grano (0 a 100), tono de la gradación (0 a 360 grados), saturación de la gradación (0 a 100) y fusión (0 a 100).
+- "curva" es la curva de tonos paramétrica de Lightroom (regiones Sombras, Oscuros, Claros e Iluminaciones).
+- Estimá los valores mirando el resultado real (cuánto se oscureció o aclaró cada zona), no valores "típicos" de un estilo.
+- Escala de Lightroom: -100 a 100, salvo exposición (-2 a 2, en pasos), nitidez y grano (0 a 150 y 0 a 100), tono de la gradación (0 a 360 grados), saturación de la gradación (0 a 100) y fusión (0 a 100).
 - "temperatura" y "matiz" son relativos (escala JPEG), no en Kelvin.
 - "intensidad" es Vibrance; "neblina" es Borrar neblina; "vineta" negativa oscurece los bordes.
 - Solo ajustes globales de tono y color reproducibles con estos controles: no describas cambios de fondo, desenfoque ni retoque de rostros.`;

@@ -69,17 +69,41 @@
 <dialog id="dlgImport">
   <form method="dialog" class="dlg">
     <h2>Importar estilo</h2>
-    <p class="muted">Pegá el JSON con los ajustes (o el contenido de un preset <code>.xmp</code> de Lightroom). Se guarda como un estilo nuevo.</p>
-    <button type="button" id="btnPrompt" class="ghost small">Copiar el pedido para ChatGPT</button>
-    <textarea id="importText" rows="9" placeholder='{ "nombre": "Mi estilo", "luz": { "contraste": 10, ... } }' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-    <div class="row">
-      <input id="importName" type="text" placeholder="Nombre del estilo (opcional)">
-      <label class="ghost small filebtn">Abrir archivo<input id="importFile" type="file" accept=".json,.xmp,.txt,application/json,text/plain" hidden></label>
+    <div class="seg tabs">
+      <button type="button" id="tabLearn" class="on">Copiar de una foto editada</button>
+      <button type="button" id="tabJson">Pegar JSON</button>
     </div>
-    <p id="importMsg" class="msg"></p>
-    <div class="row end">
-      <button value="cancel" class="ghost">Cancelar</button>
-      <button type="button" id="btnImportApply" class="primary">Guardar y aplicar</button>
+
+    <div id="paneLearn">
+      <p class="muted">Elegí tu foto original y la versión editada (por ejemplo, la que te devolvió ChatGPT). La app compara las dos y calcula los ajustes que reproducen ese color en tus otras fotos.</p>
+      <div class="pair">
+        <label class="pick" id="pickOrig"><span>1 · Original</span><img alt="" hidden><input id="learnOrig" type="file" accept="image/*" hidden></label>
+        <label class="pick" id="pickEdit"><span>2 · Editada</span><img alt="" hidden><input id="learnEdit" type="file" accept="image/*" hidden></label>
+      </div>
+      <progress id="learnProg" max="1" value="0" hidden></progress>
+      <p id="learnMsg" class="msg"></p>
+      <div class="row">
+        <input id="learnName" type="text" placeholder="Nombre del estilo">
+      </div>
+      <div class="row end">
+        <button value="cancel" class="ghost">Cancelar</button>
+        <button type="button" id="btnLearn" class="primary" disabled>Calcular estilo</button>
+      </div>
+    </div>
+
+    <div id="paneJson" hidden>
+      <p class="muted">Pegá el JSON con los ajustes (o el contenido de un preset <code>.xmp</code> de Lightroom). Ojo: los números que escribe ChatGPT suelen no coincidir con la imagen que genera; para copiar un resultado, usá la otra pestaña.</p>
+      <button type="button" id="btnPrompt" class="ghost small">Copiar el pedido para ChatGPT</button>
+      <textarea id="importText" rows="9" placeholder='{ "nombre": "Mi estilo", "luz": { "contraste": 10, ... } }' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="row">
+        <input id="importName" type="text" placeholder="Nombre del estilo (opcional)">
+        <label class="ghost small filebtn">Abrir archivo<input id="importFile" type="file" accept=".json,.xmp,.txt,application/json,text/plain" hidden></label>
+      </div>
+      <p id="importMsg" class="msg"></p>
+      <div class="row end">
+        <button value="cancel" class="ghost">Cancelar</button>
+        <button type="button" id="btnImportApply" class="primary">Guardar y aplicar</button>
+      </div>
     </div>
   </form>
 </dialog>

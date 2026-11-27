@@ -14,7 +14,8 @@ varying vec2 v_uv;
 uniform sampler2D u_img, u_blurS, u_blurL;
 uniform vec2 u_sTexel, u_lTexel, u_size;
 uniform float u_exp, u_temp, u_tint, u_con, u_hi, u_sh, u_wh, u_bl;
-uniform float u_vib, u_sat, u_tex, u_cla, u_dhz, u_vig, u_grain;
+uniform float u_vib, u_sat, u_tex, u_cla, u_dhz, u_vig, u_grain, u_sharp;
+uniform vec4 u_curve; // curva paramétrica: sombras, oscuros, claros, iluminaciones
 uniform float u_cent[9];
 uniform float u_hslH[9];
 uniform float u_hslS[9];
@@ -52,15 +53,22 @@ float lumaBlur(sampler2D t, vec2 uv, vec2 tx){
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
+float bump(float x, float c){ float t = (x - c) / 0.25; return max(0.0, 1.0 - t * t); }
+
 void main(){
   vec3 src = texture2D(u_img, v_uv).rgb;
+  // Nitidez (máscara de enfoque de radio 1 píxel)
+  vec2 px = 1.0 / u_size;
+  vec3 nb = (texture2D(u_img, v_uv + vec2(px.x, 0.0)).rgb + texture2D(u_img, v_uv - vec2(px.x, 0.0)).rgb
+           + texture2D(u_img, v_uv + vec2(0.0, px.y)).rgb + texture2D(u_img, v_uv - vec2(0.0, px.y)).rgb) * 0.25;
+  src = clamp(src + (src - nb) * u_sharp * 1.5, 0.0, 1.0);
   float Lo = dot(src, W);
   float Ls = lumaBlur(u_blurS, v_uv, u_sTexel);
   float Ll = lumaBlur(u_blurL, v_uv, u_lTexel);
 
   // --- Exposición y balance de blancos (en lineal)
   vec3 lin = s2l(src) * exp2(u_exp);
-  vec3 wb = vec3(1.0 + 0.20 * u_temp + 0.05 * u_tint, 1.0 - 0.14 * u_tint, 1.0 - 0.20 * u_temp + 0.05 * u_tint);
+  vec3 wb = vec3(1.0 + 0.35 * u_temp + 0.08 * u_tint, 1.0 - 0.25 * u_tint, 1.0 - 0.35 * u_temp + 0.08 * u_tint);
   wb /= dot(wb, W);
   lin *= wb;
   vec3 g = l2s(lin);
@@ -77,6 +85,10 @@ void main(){
   float mid = 1.0 - pow(abs(2.0 * clamp(L, 0.0, 1.0) - 1.0), 2.0);
   N += u_cla * 0.8 * (Lo - Ll) * mid;
   N += u_tex * 0.9 * (Lo - Ls);
+  float Nc = clamp(N, 0.0, 1.0);
+  float ends = smoothstep(0.0, 0.06, Nc) * (1.0 - smoothstep(0.94, 1.0, Nc));
+  N += 0.18 * ends * (u_curve.x * bump(Nc, 0.125) + u_curve.y * bump(Nc, 0.375)
+                    + u_curve.z * bump(Nc, 0.625) + u_curve.w * bump(Nc, 0.875));
   vec3 gA = g * (max(N, 0.0) / max(L, 1.0e-4));
   vec3 gB = g + (N - L);
   g = clamp(mix(gB, gA, 0.5), 0.0, 1.0);
@@ -216,6 +228,7 @@ export class Engine {
     const gl = this.gl;
     for (const [k, v] of Object.entries(U)) {
       if (Array.isArray(v) && v.length === 9) gl.uniform1fv(this.u(`u_${k}[0]`), new Float32Array(v));
+      else if (Array.isArray(v) && v.length === 4) gl.uniform4fv(this.u('u_' + k), new Float32Array(v));
       else if (Array.isArray(v)) gl.uniform3fv(this.u('u_' + k), new Float32Array(v));
       else gl.uniform1f(this.u('u_' + k), v);
     }
@@ -253,6 +266,8 @@ export function buildUniforms(p, k = 1, adj = null) {
     dhz: s(p.efectos.neblina) / 100,
     vig: s(p.efectos.vineta) / 100,
     grain: s(p.efectos.grano) / 100,
+    sharp: s(p.efectos.nitidez) / 100,
+    curve: ['sombras', 'oscuros', 'claros', 'iluminaciones'].map(z => s((p.curva || {})[z]) / 100),
     hslH: arr('tono'),
     hslS: arr('saturacion'),
     hslL: arr('luminancia'),
