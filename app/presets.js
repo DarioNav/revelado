@@ -46,8 +46,12 @@ export const BUILTIN = [
       Object.assign(p.luz, { contraste: 12, iluminaciones: -30, sombras: 20, blancos: 8, negros: -18 });
       Object.assign(p.color, { temperatura: 5, matiz: 2, intensidad: 8, saturacion: -7 });
       Object.assign(p.efectos, { textura: -3, claridad: -4, neblina: 2 });
-      const hsl = { rojo: [3, -5], naranja: [-3, -8], amarillo: [-15, -25], verde: [-10, -30], aguamarina: [0, -30], azul: [-5, -25], purpura: [0, -30], magenta: [0, -20] };
-      for (const [c, [h, s]] of Object.entries(hsl)) Object.assign(p.hsl[c], { tono: h, saturacion: s });
+      // [tono, saturación, luminancia]
+      const hsl = {
+        rojo: [3, -5, 3], naranja: [-3, -8, 10], amarillo: [-15, -25, 5], verde: [-10, -30, -10],
+        aguamarina: [0, -30, 0], azul: [-5, -25, -5], purpura: [0, -30, 0], magenta: [0, -20, 0],
+      };
+      for (const [c, [h, s, l]] of Object.entries(hsl)) Object.assign(p.hsl[c], { tono: h, saturacion: s, luminancia: l });
       Object.assign(p.gradacion.sombras, { tono: 35, saturacion: 5 });
       Object.assign(p.gradacion.medios, { tono: 38, saturacion: 6 });
       Object.assign(p.gradacion.iluminaciones, { tono: 45, saturacion: 8 });

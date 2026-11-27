@@ -39,5 +39,4 @@ El importador acepta claves en español o inglés, tablas con el formato `{"ajus
 ## Limitaciones
 
 - Reproduce el **color y el tono**, no los cambios que inventa la IA (fondo desenfocado, luz nueva, retoque de piel).
-- La columna *Luminancia* del HSL del Warm Editorial estaba cortada en la captura y quedó en 0. Si la tenés, podés cargarla desde *Ajustes del estilo*.
 - Los estilos guardados quedan en ese teléfono. Para pasarlos a otro, usá **Ver JSON** → Copiar e importalo allá.

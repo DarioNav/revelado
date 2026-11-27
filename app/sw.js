@@ -1,5 +1,5 @@
 // Funciona sin conexión: guarda la app en caché y la actualiza en segundo plano.
-const CACHE = 'revelado-v1';
+const CACHE = 'revelado-v2';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'engine.js', 'presets.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
